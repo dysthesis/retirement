@@ -437,7 +437,7 @@ def save_raw(raw):
 
 
 def collect(*, variant, client_pack, server_pack, overlay, settle, duration, timeout, jfr, heap, java,
-            jvm_args, cpus, server_launcher, bootstrap, prism, gamescope, mangohud, xdotool, async_profiler):
+            jvm_args, cpus, heap_dump, server_launcher, bootstrap, prism, gamescope, mangohud, xdotool, async_profiler):
     t0 = time.time()
     run_id = time.strftime("%Y%m%dT%H%M%S") + "-" + variant
     raw = RUNS / run_id / "raw"
@@ -550,6 +550,10 @@ def collect(*, variant, client_pack, server_pack, overlay, settle, duration, tim
                                    capture_output=True, text=True, timeout=120).stdout.split()
             rows["sample"].append((run_id, time.time() - t0, "client_live_heap_mib",
                                    int(histo[histo.index("Total") + 2]) / 2**20))
+            if heap_dump:  # live objects only: GC.heap_dump runs a full GC first
+                subprocess.run([f"{jdk}/bin/jcmd", str(pid), "GC.heap_dump", str(Path(heap_dump).resolve())],
+                               check=True, capture_output=True, timeout=600)
+                event("heap_dump", heap_dump)
         hud.close()  # MangoHud stops on the next frame; jcmd and the 3 s screenshot precede SIGTERM
         screenshot(xdotool, pid)
         event("screenshot")
