@@ -68,7 +68,7 @@
     };
   in {
     # gamescope and MangoHud are Linux-only.
-    apps = lib.optionalAttrs pkgs.stdenv.isLinux {
+    apps = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
       bench = {
         type = "app";
         program = "${bench}/bin/bench";
@@ -76,7 +76,7 @@
       };
     };
 
-    packages = lib.optionalAttrs pkgs.stdenv.isLinux {inherit bench;} // {
+    packages = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {inherit bench;} // {
       inherit packwiz;
       voxy-memory = candidates.voxy;
       create-panel = candidates.create;
