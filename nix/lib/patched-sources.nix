@@ -13,7 +13,20 @@
   newVoxy = "mods/voxy-1.1.0+retirement.4+neoforge.jar";
   oldCreate = "mods/create.pw.toml";
   newCreate = "mods/create-1.21.1-6.0.10-retirement-panel.jar";
+  oldVmp = "mods/very-many-players-neoforge.pw.toml";
+  newVmp = "mods/vmp-neoforge-mc1.21.1-0.2.0+beta.7-neoforge.retirement.1.jar";
   specs = {
+    vmp = {
+      old = oldVmp;
+      new = newVmp;
+      valid = entry:
+        (entry.metafile or false)
+        && entry.destination == "mods/vmp-neoforge-mc1.21.1-0.2.0+beta.7-neoforge.jar"
+        && entry.side == "server"
+        && !(entry.mod.option.optional or false)
+        && entry.mod.download.hash-format == "sha512"
+        && entry.mod.download.hash == "bb088956bdf65a859302a0baf282b9f6fc51109829a34f07cc52da8c04fddac325003ab3a05b4eca4199669275c8487f1b54a362a0e256a6503087cf8e467d42";
+    };
     voxy = {
       old = oldVoxy;
       new = newVoxy;
@@ -35,11 +48,13 @@
     };
   };
   enabled = lib.mapAttrsToList (kind: replacement:
-    specs.${kind} // replacement // {inherit kind;}) replacements;
+    specs.${kind} // replacement // {inherit kind;})
+  replacements;
   byOld = builtins.listToAttrs (map (replacement: {
-    name = replacement.old;
-    value = replacement;
-  }) enabled);
+      name = replacement.old;
+      value = replacement;
+    })
+    enabled);
   replaceEntry = entry: let
     replacement = byOld.${entry.file};
   in {
@@ -48,14 +63,18 @@
     hash-format = "sha256";
   };
   replaceIndex = entry:
-    if builtins.hasAttr entry.file byOld then replaceEntry entry else entry;
+    if builtins.hasAttr entry.file byOld
+    then replaceEntry entry
+    else entry;
   replaceFile = entry:
     if builtins.hasAttr entry.file byOld
-    then replaceEntry entry // {
-      source = byOld.${entry.file}.source;
-      destination = byOld.${entry.file}.new;
-      side = "both";
-    }
+    then
+      replaceEntry entry
+      // {
+        source = byOld.${entry.file}.source;
+        destination = byOld.${entry.file}.new;
+        side = "both";
+      }
     else entry;
   files = map replaceFile sources.files;
   newIndex = index // {files = map replaceIndex index.files;};
@@ -65,22 +84,38 @@
     if builtins.isString value || builtins.isBool value || builtins.isInt value
     then builtins.toJSON value
     else throw "Unexpected non-scalar Packwiz index value";
-  assignments = attrs: lib.concatStringsSep "\n" (lib.mapAttrsToList (key: value:
-    "${key} = ${scalar value}") attrs);
-  indexText = assignments (builtins.removeAttrs newIndex ["files"]) + "\n\n"
-    + lib.concatMapStringsSep "\n\n" (entry: "[[files]]\n" + assignments entry) newIndex.files + "\n";
+  assignments = attrs: lib.concatStringsSep "\n" (lib.mapAttrsToList (key: value: "${key} = ${scalar value}") attrs);
+  indexText =
+    assignments (builtins.removeAttrs newIndex ["files"])
+    + "\n\n"
+    + lib.concatMapStringsSep "\n\n" (entry: "[[files]]\n" + assignments entry) newIndex.files
+    + "\n";
   indexHash = builtins.hashString "sha256" indexText;
   oldOverrides = pack.options.client-only-overrides or [];
-  newOverrides = map (path: if path == oldVoxy && replacements ? voxy then newVoxy else path) oldOverrides;
-  newPack = pack // {
-    index = pack.index // {hash = indexHash;};
-    options = pack.options // {client-only-overrides = newOverrides;};
-  };
-  # Change only the existing index hash and the Voxy client-only path. Retain
+  newOverrides = map (path:
+    if path == oldVoxy && replacements ? voxy
+    then newVoxy
+    else path)
+  oldOverrides;
+  oldServerOverrides = pack.options.server-only-overrides or [];
+  newServerOverrides = oldServerOverrides ++ lib.optional (replacements ? vmp) newVmp;
+  newPack =
+    pack
+    // {
+      index = pack.index // {hash = indexHash;};
+      options =
+        pack.options
+        // {
+          client-only-overrides = newOverrides;
+          server-only-overrides = newServerOverrides;
+        };
+    };
+  # Change the index hash, renamed client path and server-only patch list. Retain
   # all other Packwiz metadata and comments, and validate semantic equality.
-  packText = builtins.replaceStrings
-    ([pack.index.hash] ++ lib.optional (replacements ? voxy) oldVoxy)
-    ([indexHash] ++ lib.optional (replacements ? voxy) newVoxy)
+  packText =
+    builtins.replaceStrings
+    ([pack.index.hash "server-only-overrides = ${builtins.toJSON oldServerOverrides}"] ++ lib.optional (replacements ? voxy) oldVoxy)
+    ([indexHash "server-only-overrides = ${builtins.toJSON newServerOverrides}"] ++ lib.optional (replacements ? voxy) newVoxy)
     (builtins.readFile (root + "/pack.toml"));
   packFile = writeText "retirement-pack.toml" packText;
   indexFile = writeText "retirement-index.toml" indexText;
@@ -89,30 +124,35 @@
     cp -r ${sources.src}/. "$out/"
     chmod -R u+w "$out"
     ${lib.concatMapStringsSep "\n" (replacement: ''
-      rm -- "$out"/${lib.escapeShellArg replacement.old}
-      install -Dm644 ${lib.escapeShellArg (toString replacement.source)} "$out"/${lib.escapeShellArg replacement.new}
-    '') enabled}
+        rm -- "$out"/${lib.escapeShellArg replacement.old}
+        install -Dm644 ${lib.escapeShellArg (toString replacement.source)} "$out"/${lib.escapeShellArg replacement.new}
+      '')
+      enabled}
     install -m644 ${packFile} "$out/pack.toml"
     install -m644 ${indexFile} "$out"/${lib.escapeShellArg pack.index.file}
   '';
   destinations = map (entry: entry.destination) files;
   paths = map (entry: entry.file) files;
 in
-  if enabled == [] then sources
+  if enabled == []
+  then sources
   else
     assert pack.versions.minecraft == "1.21.1" && pack.versions.neoforge == "21.1.265";
     assert pack.index.hash-format == "sha256" && index.hash-format == "sha256";
     assert lib.all (replacement:
-      builtins.match "[0-9a-f]{64}" replacement.sha256 != null
+      builtins.match "[0-9a-f]{64}" replacement.sha256
+      != null
       && lib.length (builtins.filter (entry: entry.file == replacement.old && replacement.valid entry) sources.files) == 1
-      && !(builtins.elem replacement.new (map (entry: entry.destination) sources.files))) enabled;
+      && !(builtins.elem replacement.new (map (entry: entry.destination) sources.files)))
+    enabled;
     assert lib.length destinations == lib.length (lib.unique destinations);
     assert lib.length paths == lib.length (lib.unique paths);
     assert builtins.fromTOML indexText == newIndex;
     assert builtins.fromTOML packText == newPack;
-    sources // {
-      pack = newPack;
-      index = newIndex;
-      inherit files src packFile;
-      packFileHash = builtins.hashString "sha256" packText;
-    }
+      sources
+      // {
+        pack = newPack;
+        index = newIndex;
+        inherit files src packFile;
+        packFileHash = builtins.hashString "sha256" packText;
+      }

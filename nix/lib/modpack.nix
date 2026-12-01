@@ -15,9 +15,12 @@
   isOptional = entry: entry.mod.option.optional or false;
   onSide = entry: builtins.elem entry.side ["" "both" side];
   clientOnly = pack.options.client-only-overrides or [];
+  serverOnly = pack.options.server-only-overrides or [];
 
   installed = builtins.filter (entry:
-    onSide entry && !(side == "server" && builtins.elem entry.destination clientOnly))
+    onSide entry
+    && !(side == "server" && builtins.elem entry.destination clientOnly)
+    && !(side == "client" && builtins.elem entry.destination serverOnly))
   files;
 
   hash = type: value: {inherit type value;};

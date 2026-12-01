@@ -14,7 +14,7 @@ diff --git a/cmdshared/downloadutil.go b/cmdshared/downloadutil.go
  )
  
  func ListManualDownloads(session core.DownloadSession) {
-@@ -67,8 +70,12 @@
+@@ -67,8 +70,14 @@
  // AddNonMetafileOverrides saves all non-metadata files into an overrides folder in the zip
  func AddNonMetafileOverrides(index *core.Index, exp *zip.Writer) {
 -	for p, v := range index.Files {
@@ -25,6 +25,8 @@ diff --git a/cmdshared/downloadutil.go b/cmdshared/downloadutil.go
 +			dir := "overrides"
 +			if slices.Contains(viper.GetStringSlice("client-only-overrides"), p) {
 +				dir = "client-overrides"
++			} else if slices.Contains(viper.GetStringSlice("server-only-overrides"), p) {
++				dir = "server-overrides"
 +			}
 +			file, err := exp.Create(path.Join(dir, p))
  			if err != nil {

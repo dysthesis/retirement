@@ -88,6 +88,8 @@ in
     && (!(entry.metafile or false) || safePath entry.mod.filename))
   files;
   assert lib.length destinations == lib.length (lib.unique destinations);
-  assert lib.all (path: builtins.elem path rawPaths) (pack.options.client-only-overrides or []); {
+  assert lib.all (path: builtins.elem path rawPaths)
+  ((pack.options.client-only-overrides or []) ++ (pack.options.server-only-overrides or []));
+  assert lib.intersectLists (pack.options.client-only-overrides or []) (pack.options.server-only-overrides or []) == []; {
     inherit pack index files src;
   }

@@ -9,9 +9,28 @@ Authenticated logins, existing-world upgrades, backups and sustained load are un
 import json
 import shlex
 from pathlib import Path
+from typing import TYPE_CHECKING, Callable, Protocol, cast
 
-with open("@settings@") as settings_file:
-    settings = json.load(settings_file)
+# The NixOS test driver injects these globals. Describe its used interface
+# without replacing the real machines or startup function at runtime.
+if TYPE_CHECKING:
+
+    class TestMachine(Protocol):
+        def wait_for_unit(self, unit: str) -> None: ...
+        def wait_until_succeeds(self, command: str, timeout: int) -> None: ...
+        def succeed(self, command: str, timeout: int = 900) -> str: ...
+        def execute(self, command: str) -> tuple[int, str]: ...
+
+    server = cast(TestMachine, None)
+    client = cast(TestMachine, None)
+    start_all = cast(Callable[[], None], None)
+
+
+try:
+    with open("@settings@") as settings_file:
+        settings = json.load(settings_file)
+except (OSError, json.JSONDecodeError) as error:
+    raise RuntimeError("Cannot read generated Minecraft test settings") from error
 
 unit = "minecraft-server-retirement-home.service"
 log_file = settings["log"]
@@ -38,6 +57,17 @@ try:
         server.wait_for_unit(unit)
         # A separate machine exercises the firewall and the Minecraft protocol.
         client.wait_until_succeeds(settings["status"], timeout=600)
+        # Exercise native custom predicates, not just recipe presence or JSON.
+        pid = server.succeed(f"{settings['pgrep']} -u minecraft -x java").strip()
+        assert pid.isdecimal(), f"Expected one Minecraft JVM, got {pid!r}"
+        ingredient_output = shlex.quote(
+            str(Path(log_file).parents[1] / f"ingredient-check-{boot}.txt")
+        )
+        server.succeed(
+            f"{settings['ingredientProbe']} {pid} "
+            f"{shlex.quote(settings['ingredientAgent'])} {ingredient_output}",
+            timeout=180,
+        )
         if boot == 0:
             server.succeed(f"cd {kits} && cp Default.txt Local.txt")
         else:
@@ -54,12 +84,23 @@ try:
             f"execute if block 0 500 0 minecraft:diamond_block run say {marker}", marker
         )
         server.succeed(command("setblock 9 500 0 minecraft:chest"))
-        server.succeed(command("setblock 8 500 0 minecraft:crafter[orientation=east_up]"))
-        server.succeed(command("item replace block 8 500 0 container.0 with createdeco:red_placard"))
-        server.succeed(command("item replace block 8 500 0 container.1 with minecraft:white_dye"))
+        server.succeed(
+            command("setblock 8 500 0 minecraft:crafter[orientation=east_up]")
+        )
+        server.succeed(
+            command(
+                "item replace block 8 500 0 container.0 with createdeco:red_placard"
+            )
+        )
+        server.succeed(
+            command("item replace block 8 500 0 container.1 with minecraft:white_dye")
+        )
         server.succeed(command("setblock 8 499 0 minecraft:redstone_block"))
         marker = f"retirement-check-recolor-placard-{boot}"
-        expect(f"execute if items block 9 500 0 container.* create:placard run say {marker}", marker)
+        expect(
+            f"execute if items block 9 500 0 container.* create:placard run say {marker}",
+            marker,
+        )
         server.succeed(command("fill 8 499 0 9 500 0 minecraft:air"))
         for x, block in [
             (2, "rechiseled:stone_tiles"),
@@ -112,11 +153,7 @@ try:
                 f"execute if items block 1 500 0 container.* {drop} run say {marker}",
                 marker,
             )
-            other = (
-                "minecraft:diamond"
-                if name == "silk"
-                else "minecraft:diamond_ore"
-            )
+            other = "minecraft:diamond" if name == "silk" else "minecraft:diamond_ore"
             marker = f"retirement-check-ore-exclusive-{name}-{boot}"
             expect(
                 f"execute unless items block 1 500 0 container.* {other} run say {marker}",
@@ -217,7 +254,9 @@ try:
         if boot == 0:
             # Simulate a previous installation's generated Biolith scale.
             config = Path(log_file).parents[1] / "defaultconfigs/biolith/general.json"
-            server.succeed(f"""echo '{{"overworld_replacement_scale":4}}' > {shlex.quote(str(config))}""")
+            server.succeed(
+                f"""echo '{{"overworld_replacement_scale":4}}' > {shlex.quote(str(config))}"""
+            )
             server.succeed(f"systemctl start {unit}")
 finally:
     print(server.execute(f"journalctl -u {unit} --no-pager")[1])

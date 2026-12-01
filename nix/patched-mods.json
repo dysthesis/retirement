@@ -6,5 +6,9 @@
   "create": {
     "enable": true,
     "sha256": "77f8df80fc0f710eaa5d583b591512b621e8f94ce43d8e7479501b6e69947f57"
+  },
+  "vmp": {
+    "enable": true,
+    "sha256": "28c760c63a150a5a0f4147276ed9765c08999fd80e84ef85c08f3dcbbd796aba"
   }
 }

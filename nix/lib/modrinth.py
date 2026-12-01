@@ -8,6 +8,14 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
+
+def parse_json(data):
+    try:
+        return json.loads(data)
+    except json.JSONDecodeError as error:
+        raise ValueError("Invalid JSON while validating pack output") from error
+
+
 downloads_file, cache_dir, output = sys.argv[1:]
 cache = Path(cache_dir)
 cache.mkdir()
@@ -15,6 +23,8 @@ cache.mkdir()
 pack = tomllib.loads(Path("pack.toml").read_text())
 index = tomllib.loads(Path(pack["index"]["file"]).read_text())
 client_only = set(pack.get("options", {}).get("client-only-overrides", []))
+server_only = set(pack.get("options", {}).get("server-only-overrides", []))
+assert not client_only & server_only, "Conflicting override sides"
 allowed_hosts = {
     "cdn.modrinth.com",
     "github.com",
@@ -28,19 +38,23 @@ expected_overrides = {}
 
 for entry in index["files"]:
     if not entry.get("metafile", False):
-        prefix = "client-overrides" if entry["file"] in client_only else "overrides"
+        prefix = (
+            "client-overrides"
+            if entry["file"] in client_only
+            else "server-overrides" if entry["file"] in server_only else "overrides"
+        )
         expected_overrides[f"{prefix}/{entry['file']}"] = (
             entry.get("hash-format", index["hash-format"]),
             entry["hash"],
         )
 
-for entry in json.loads(Path(downloads_file).read_text()):
+for entry in parse_json(Path(downloads_file).read_text()):
     path = Path(entry["file"])
     original = path.read_text()
     mod = tomllib.loads(original)
     download = mod["download"]
     mode = download.get("mode") or "url"
-    hashes = json.loads(Path(entry["hashes"]).read_text())
+    hashes = parse_json(Path(entry["hashes"]).read_text())
     assert hashes[download["hash-format"]] == download["hash"].lower(), path
 
     cached_file = cache / hashes["sha256"][:2] / hashes["sha256"][2:]
@@ -52,7 +66,9 @@ for entry in json.loads(Path(downloads_file).read_text()):
         values.append(hashes[name])
 
     # Include server-only mods in the private client export, as before.
-    updated = re.sub(r"""(?m)^[ \t]*side\s*=\s*(['"])server\1""", 'side = "both"', original)
+    updated = re.sub(
+        r"""(?m)^[ \t]*side\s*=\s*(['"])server\1""", 'side = "both"', original
+    )
 
     # ForgeCDN files remain embedded; their verified URLs avoid the metadata API.
     if mode == "metadata:curseforge":
@@ -115,7 +131,7 @@ with zipfile.ZipFile(output) as archive:
     assert set(archive.namelist()) == expected_names
     assert len(archive.namelist()) == len(expected_names)
 
-    manifest = json.loads(archive.read("modrinth.index.json"))
+    manifest = parse_json(archive.read("modrinth.index.json"))
     # URL re-encoding belongs to Packwiz; check payloads independently of it.
     for entry in manifest["files"]:
         del entry["downloads"]
@@ -126,7 +142,7 @@ with zipfile.ZipFile(output) as archive:
 
     for name, (algorithm, expected_hash) in expected_overrides.items():
         with archive.open(name) as source:
-            assert (
-                hashlib.file_digest(source, algorithm).hexdigest()
-                == expected_hash.lower()
-            ), name
+            digest = hashlib.new(algorithm)
+            while chunk := source.read(1024 * 1024):
+                digest.update(chunk)
+            assert digest.hexdigest() == expected_hash.lower(), name
