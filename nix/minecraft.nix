@@ -142,6 +142,8 @@
             online-mode = true;
             # Stellarity uses command blocks to create End ship vaults and trial spawners.
             enable-command-block = true;
+			# quit complaining about "flying"
+			allow-flight = true;
           };
 
           # Back up config/ before stopping an old deployment that still manages the whole directory.
