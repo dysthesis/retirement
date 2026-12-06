@@ -140,6 +140,8 @@
             difficulty = "hard";
             white-list = true;
             online-mode = true;
+            # Stellarity uses command blocks to create End ship vaults and trial spawners.
+            enable-command-block = true;
           };
 
           # Back up config/ before stopping an old deployment that still manages the whole directory.
