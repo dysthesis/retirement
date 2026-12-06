@@ -17,6 +17,10 @@ file = "config/dsurround/dsurround.json"
 hash = "4dd29860ecaa7c4daa24b252aaf0fa2464581de4e4aaea650b79c57c0004fb6d"
 
 [[files]]
+file = "config/elytra-trims.json"
+hash = "90cca98542f67c76af956b59319ccba62cd69cc9b52930773c348ff0ef14cecd"
+
+[[files]]
 file = "config/flerovium.json"
 hash = "95bb737da70b043de49bbccb34f96f79ceece7740e6369a8095dd36159d15967"
 
