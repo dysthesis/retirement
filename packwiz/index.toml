@@ -1646,9 +1646,8 @@ hash = "870219130f6ab3005d0ed77ff73070074bd2780f09ef67f57d5d9a2199b40e9f"
 metafile = true
 
 [[files]]
-file = "mods/weather-glass.pw.toml"
-hash = "7c66b48167885a9fd95d5cc5f666ad3fd301cc3f8f41642121f4ee90999253a7"
-metafile = true
+file = "mods/weatherglass-0.6.2-1.21.1-neoforge.retirement.1.jar"
+hash = "7202ee7ddf56c9e6e6b81b41c6a8adb29a5a02fe7efda9104c9d5e9a726b542d"
 
 [[files]]
 file = "mods/what-are-they-up-to.pw.toml"

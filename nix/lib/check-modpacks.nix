@@ -12,6 +12,9 @@ runCommand "retirement-modpacks-check" {nativeBuildInputs = [python3];} ''
   cp ${../../scripts/repack-vmp.py} repack-vmp.py
   cp ${../../scripts/test-repack-vmp.py} test-repack-vmp.py
   python3 -B test-repack-vmp.py
+  cp ${../../scripts/repack-weatherglass.py} repack-weatherglass.py
+  cp ${../../scripts/test-repack-weatherglass.py} test-repack-weatherglass.py
+  python3 -B test-repack-weatherglass.py
 
   python3 ${./check-modpacks.py} ${sources.src} ${client} ${server}
   touch "$out"
