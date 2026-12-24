@@ -3,5 +3,6 @@
   "sub_division_size": 96,
   "adapt_cloud_distance": false,
   "cloud_distance": 0,
-  "secondary_section_cache_limit": 512
+  "secondary_section_cache_limit": 512,
+  "native_geometry_cache_mib": 1024
 }

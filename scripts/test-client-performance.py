@@ -33,7 +33,8 @@ class ClientPerformanceTest(unittest.TestCase):
         self.assertEqual(json.loads(self.voxy.read_text()),
                          {"section_render_distance": 8, "service_threads": 7, "color_fix": True,
                           "sub_division_size": 96, "adapt_cloud_distance": False, "cloud_distance": 0,
-                          "secondary_section_cache_limit": 512})
+                          "secondary_section_cache_limit": 512,
+                          "native_geometry_cache_mib": 1024})
         self.assertEqual(json.loads(self.emf.read_text()),
                          {"animationLODDistance": 16, "retainDetailOnLowFps": False, "custom": [1, 2]})
         for path, original in before.items():
