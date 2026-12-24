@@ -21,6 +21,10 @@ file = "config/elytra-trims.json"
 hash = "90cca98542f67c76af956b59319ccba62cd69cc9b52930773c348ff0ef14cecd"
 
 [[files]]
+file = "config/ferritecore-mixin.toml"
+hash = "f95f60bb3ecea09815a0db16a6ac1eaeeb8ed37cd169bb25257155db34afad75"
+
+[[files]]
 file = "config/flerovium.json"
 hash = "95bb737da70b043de49bbccb34f96f79ceece7740e6369a8095dd36159d15967"
 
@@ -34,7 +38,7 @@ hash = "62709485b77999e2523cc5375ba523cacdaaa9c88e5a3e65a97fca7a5b6bc886"
 
 [[files]]
 file = "config/modernfix-mixins.properties"
-hash = "ca92e91a2d856d42e4a5b1ba1900fbed0e942bcbeddd75c0195a2375ade75695"
+hash = "b6ca4c758164db74cbee5a468fc667bf43f180f5c4d61e2df679be0362177590"
 
 [[files]]
 file = "config/modpack_defaults/config/entity_model_features.json"
