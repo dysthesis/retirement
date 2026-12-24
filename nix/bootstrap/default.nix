@@ -31,6 +31,8 @@
         JvmArgs = lib.concatStringsSep " " [
           "-XX:+UseZGC"
           "-XX:+ZGenerational"
+          # Java 21 rejects the next flag and the JVM refuses to start; skip it there.
+          "-XX:+IgnoreUnrecognizedVMOptions"
           # 4-byte-smaller object headers (Java 25): -5% live heap, -4x GC CPU on 4 cores.
           "-XX:+UseCompactObjectHeaders"
           "-XX:ReservedCodeCacheSize=512m"
