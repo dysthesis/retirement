@@ -1,0 +1,110 @@
+diff --git a/src/main/java/me/pepperbell/continuity/client/model/bakedmodel/ModelWrappingHandler.java b/src/main/java/me/pepperbell/continuity/client/model/bakedmodel/ModelWrappingHandler.java
+index 32cedeb..219806a 100644
+--- a/src/main/java/me/pepperbell/continuity/client/model/bakedmodel/ModelWrappingHandler.java
++++ b/src/main/java/me/pepperbell/continuity/client/model/bakedmodel/ModelWrappingHandler.java
+@@ -2,13 +2,12 @@ package me.pepperbell.continuity.client.model.bakedmodel;
+ 
+ import java.util.List;
+ import java.util.Map;
++import java.util.Optional;
+ import java.util.Set;
+ 
+ import org.jetbrains.annotations.ApiStatus;
+ import org.jetbrains.annotations.Nullable;
+ 
+-import com.google.common.collect.ImmutableMap;
+-
+ import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+ import me.pepperbell.continuity.client.ContinuityClient;
+ import me.pepperbell.continuity.client.model.CtmBakedModel;
+@@ -30,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
+ import net.minecraft.util.RandomSource;
+ import net.minecraft.world.level.block.Block;
+ import net.minecraft.world.level.block.state.BlockState;
++import net.minecraft.world.level.block.state.properties.Property;
+ import net.neoforged.neoforge.client.model.data.ModelData;
+ 
+ /**
+@@ -46,13 +46,11 @@ public class ModelWrappingHandler {
+ 	private final boolean wrapCtm;
+ 	private final boolean wrapEmissive;
+ 	private final ForeignModelFilter foreignModelFilter;
+-	private final ImmutableMap<ModelResourceLocation, BlockState> blockStateModelIds;
+ 
+ 	private ModelWrappingHandler(List<QuadProcessors.ProcessorHolder> processorHolders, boolean wrapEmissive) {
+ 		wrapCtm = !processorHolders.isEmpty();
+ 		this.wrapEmissive = wrapEmissive;
+ 		foreignModelFilter = new ForeignModelFilter(processorHolders);
+-		blockStateModelIds = createBlockStateModelIdMap();
+ 	}
+ 
+ 	@Nullable
+@@ -63,17 +61,50 @@ public class ModelWrappingHandler {
+ 		return new ModelWrappingHandler(processorHolders, wrapEmissive);
+ 	}
+ 
+-	private static ImmutableMap<ModelResourceLocation, BlockState> createBlockStateModelIdMap() {
+-		ImmutableMap.Builder<ModelResourceLocation, BlockState> builder = ImmutableMap.builder();
+-		// Match the code of ModelManager#loadModels, which resolves models for block states the same way.
+-		for (Block block : BuiltInRegistries.BLOCK) {
+-			ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(block);
+-			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+-				ModelResourceLocation modelId = BlockModelShaper.stateToModelLocation(blockId, state);
+-				builder.put(modelId, state);
++	/**
++	 * Finds the block state whose model id is {@code modelId}, as ModelManager#loadModels names them, or {@code null}.
++	 *
++	 * <p>Parsed per id rather than kept as a map of every state, which held ~70 MB for as long as models bake on
++	 * demand. The candidate is checked against its own id, so the result matches a full map exactly.
++	 */
++	@Nullable
++	private static BlockState findBlockState(ModelResourceLocation modelId) {
++		Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(modelId.id());
++		if (block.isEmpty()) {
++			return null;
++		}
++		BlockState state = block.get().defaultBlockState();
++		String variant = modelId.variant();
++		if (!variant.isEmpty()) {
++			for (String pair : variant.split(",", -1)) {
++				int separator = pair.indexOf('=');
++				if (separator < 0) {
++					return null;
++				}
++				Property<?> property = block.get().getStateDefinition().getProperty(pair.substring(0, separator));
++				if (property == null) {
++					return null;
++				}
++				state = withValue(state, property, pair.substring(separator + 1));
++				if (state == null) {
++					return null;
++				}
+ 			}
+ 		}
+-		return builder.build();
++		ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(block.get());
++		return BlockModelShaper.stateToModelLocation(blockId, state).equals(modelId) ? state : null;
++	}
++
++	// Matches by printed name, as the id was built, rather than through Property#getValue, which mods may implement
++	// with parsers that throw.
++	@Nullable
++	private static <T extends Comparable<T>> BlockState withValue(BlockState state, Property<T> property, String valueName) {
++		for (T value : property.getPossibleValues()) {
++			if (property.getName(value).equals(valueName)) {
++				return state.setValue(property, value);
++			}
++		}
++		return null;
+ 	}
+ 
+ 	public BakedModel wrap(@Nullable BakedModel model, @Nullable ModelResourceLocation topLevelId) {
+@@ -86,7 +117,7 @@ public class ModelWrappingHandler {
+ 			return model;
+ 		}
+ 
+-		BlockState state = topLevelId == null ? null : blockStateModelIds.get(topLevelId);
++		BlockState state = topLevelId == null ? null : findBlockState(topLevelId);
+ 		boolean wrapCtm = this.wrapCtm && state != null;
+ 		boolean wrapEmissive = this.wrapEmissive;
+ 		if (ForeignModelFilter.isForeign(model) && (state == null || !ForeignModelFilter.takesAppearance(state.getBlock()))) {

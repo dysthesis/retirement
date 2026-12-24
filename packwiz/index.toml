@@ -339,8 +339,8 @@ hash = "b53d22bef2bb36b66138da57a389d85d27fbfca14305245b49ce7b1f55baa7f9"
 preserve = true
 
 [[files]]
-file = "mods/ContinuityNeoForge-3.0.11+retirement.1+1.21.1.jar"
-hash = "cfcd61e15a43283caa7cab509f81c0a1e2696227397d9c3a8c4f7e1248b49013"
+file = "mods/ContinuityNeoForge-3.0.11+retirement.2+1.21.1.jar"
+hash = "959185d6514bc5a76039300294bd3c7c51b16996a90130830684c1bf4f0d4505"
 
 [[files]]
 file = "mods/CrosshairAddons-2.2.2+retirement.1+1.21-1.21.1-neoforge.jar"
