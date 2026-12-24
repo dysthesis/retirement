@@ -1,0 +1,184 @@
+diff --git c/xplat/src/main/java/dev/emi/emi/api/stack/ItemEmiStack.java w/xplat/src/main/java/dev/emi/emi/api/stack/ItemEmiStack.java
+index 62cc29e..eef14f0 100644
+--- c/xplat/src/main/java/dev/emi/emi/api/stack/ItemEmiStack.java
++++ w/xplat/src/main/java/dev/emi/emi/api/stack/ItemEmiStack.java
+@@ -130,6 +130,15 @@ public class ItemEmiStack extends EmiStack implements Batchable {
+ 		return client.getItemRenderer().getModel(getItemStack(), null, null, 0).isSideLit();
+ 	}
+ 	
++	boolean isPlain() {
++		return amount == 1 && chance == 1 && comparison == Comparison.DEFAULT_COMPARISON && !unbatchable
++			&& componentChanges.isEmpty() && getRemainder().isEmpty();
++	}
++
++	Item getKeyItem() {
++		return item;
++	}
++
+ 	@Override
+ 	public boolean isUnbatchable() {
+ 		ItemStack stack = getItemStack();
+diff --git c/xplat/src/main/java/dev/emi/emi/api/stack/ListEmiIngredient.java w/xplat/src/main/java/dev/emi/emi/api/stack/ListEmiIngredient.java
+index 4465a6e..2ae0f6a 100644
+--- c/xplat/src/main/java/dev/emi/emi/api/stack/ListEmiIngredient.java
++++ w/xplat/src/main/java/dev/emi/emi/api/stack/ListEmiIngredient.java
+@@ -15,8 +15,8 @@ import net.minecraft.client.gui.tooltip.TooltipComponent;
+ 
+ @ApiStatus.Internal
+ public class ListEmiIngredient implements EmiIngredient {
+-	private final List<? extends EmiIngredient> ingredients;
+-	private final List<EmiStack> fullList;
++	private List<? extends EmiIngredient> ingredients;
++	private List<EmiStack> fullList;
+ 	private long amount;
+ 	private float chance = 1;
+ 
+@@ -55,6 +55,15 @@ public class ListEmiIngredient implements EmiIngredient {
+ 		return "Ingredient" + getEmiStacks();
+ 	}
+ 
++	void internStacks(StackInterner interner) {
++		EmiIngredient[] out = new EmiIngredient[ingredients.size()];
++		for (int i = 0; i < out.length; i++) {
++			out[i] = interner.intern(ingredients.get(i));
++		}
++		ingredients = List.of(out);
++		fullList = ingredients.stream().flatMap(i -> i.getEmiStacks().stream()).toList();
++	}
++
+ 	@Override
+ 	public List<EmiStack> getEmiStacks() {
+ 		return fullList;
+diff --git c/xplat/src/main/java/dev/emi/emi/api/stack/StackInterner.java w/xplat/src/main/java/dev/emi/emi/api/stack/StackInterner.java
+new file mode 100644
+index 0000000..592feb2
+--- /dev/null
++++ w/xplat/src/main/java/dev/emi/emi/api/stack/StackInterner.java
+@@ -0,0 +1,88 @@
++package dev.emi.emi.api.stack;
++
++import java.util.IdentityHashMap;
++import java.util.List;
++import java.util.Map;
++
++import org.jetbrains.annotations.ApiStatus;
++
++import com.google.common.collect.Iterables;
++
++import dev.emi.emi.api.recipe.EmiRecipe;
++import net.minecraft.item.Item;
++
++/**
++ * Shares plain item stacks across baked tag and list ingredients.
++ * Every recipe constructor has run by bake time, so the shared stacks are never mutated afterwards.
++ */
++@ApiStatus.Internal
++public final class StackInterner {
++	private final Map<Item, ItemEmiStack> stacks = new IdentityHashMap<>();
++	private final Map<Object, List<EmiStack>> tagLists = new IdentityHashMap<>();
++	private int replaced;
++
++	private StackInterner() {
++	}
++
++	public static int run(List<EmiRecipe> recipes, Iterable<List<EmiIngredient>> workstations) {
++		StackInterner interner = new StackInterner();
++		for (EmiRecipe recipe : recipes) {
++			for (EmiIngredient ingredient : Iterables.concat(recipe.getInputs(), recipe.getOutputs(), recipe.getCatalysts())) {
++				interner.visit(ingredient);
++			}
++		}
++		for (List<EmiIngredient> list : workstations) {
++			for (EmiIngredient ingredient : list) {
++				interner.visit(ingredient);
++			}
++		}
++		return interner.replaced;
++	}
++
++	void visit(EmiIngredient ingredient) {
++		if (ingredient instanceof TagEmiIngredient tag) {
++			tag.internStacks(this);
++		} else if (ingredient instanceof ListEmiIngredient list) {
++			list.internStacks(this);
++		}
++	}
++
++	EmiIngredient intern(EmiIngredient ingredient) {
++		if (ingredient instanceof ItemEmiStack stack && stack.getClass() == ItemEmiStack.class && stack.isPlain()) {
++			ItemEmiStack shared = stacks.putIfAbsent(stack.getKeyItem(), stack);
++			if (shared != null && shared != stack) {
++				replaced++;
++				return shared;
++			}
++			return stack;
++		}
++		visit(ingredient);
++		return ingredient;
++	}
++
++	List<EmiStack> internList(Object tag, List<EmiStack> list) {
++		EmiStack[] out = new EmiStack[list.size()];
++		for (int i = 0; i < out.length; i++) {
++			out[i] = (EmiStack) intern(list.get(i));
++		}
++		List<EmiStack> result = List.of(out);
++		List<EmiStack> shared = tagLists.get(tag);
++		if (shared != null && sameElements(shared, result)) {
++			return shared;
++		}
++		tagLists.putIfAbsent(tag, result);
++		return result;
++	}
++
++	private static boolean sameElements(List<EmiStack> a, List<EmiStack> b) {
++		if (a.size() != b.size()) {
++			return false;
++		}
++		for (int i = 0; i < a.size(); i++) {
++			if (a.get(i) != b.get(i)) {
++				return false;
++			}
++		}
++		return true;
++	}
++}
+diff --git c/xplat/src/main/java/dev/emi/emi/api/stack/TagEmiIngredient.java w/xplat/src/main/java/dev/emi/emi/api/stack/TagEmiIngredient.java
+index 599dee5..10e0f9b 100644
+--- c/xplat/src/main/java/dev/emi/emi/api/stack/TagEmiIngredient.java
++++ w/xplat/src/main/java/dev/emi/emi/api/stack/TagEmiIngredient.java
+@@ -91,6 +91,10 @@ public class TagEmiIngredient implements EmiIngredient {
+ 		return stacks;
+ 	}
+ 
++	void internStacks(StackInterner interner) {
++		stacks = interner.internList(key, stacks);
++	}
++
+ 	@Override
+ 	public long getAmount() {
+ 		return amount;
+diff --git c/xplat/src/main/java/dev/emi/emi/registry/EmiRecipes.java w/xplat/src/main/java/dev/emi/emi/registry/EmiRecipes.java
+index 693c1a0..251b836 100644
+--- c/xplat/src/main/java/dev/emi/emi/registry/EmiRecipes.java
++++ w/xplat/src/main/java/dev/emi/emi/registry/EmiRecipes.java
+@@ -25,6 +25,7 @@ import dev.emi.emi.api.recipe.EmiRecipeSorting;
+ import dev.emi.emi.api.stack.EmiIngredient;
+ import dev.emi.emi.api.stack.EmiStack;
+ import dev.emi.emi.api.stack.ListEmiIngredient;
++import dev.emi.emi.api.stack.StackInterner;
+ import dev.emi.emi.config.EmiConfig;
+ import dev.emi.emi.data.EmiData;
+ import dev.emi.emi.data.EmiRecipeCategoryProperties;
+@@ -111,9 +112,10 @@ public class EmiRecipes {
+ 				filteredWorkstations.put(entry.getKey(), w);
+ 			}
+ 		}
++		int shared = StackInterner.run(filtered, filteredWorkstations.values());
+ 		manager = new Manager(categories, filteredWorkstations, filtered, false);
+ 		setWorker(new Worker(categories, filteredWorkstations, filtered));
+-		EmiLog.info("Baked " + recipes.size() + " recipes in " + (System.currentTimeMillis() - start) + "ms");
++		EmiLog.info("Baked " + recipes.size() + " recipes in " + (System.currentTimeMillis() - start) + "ms, shared " + shared + " stacks");
+ 	}
+ 
+ 	public static void addCategory(EmiRecipeCategory category) {

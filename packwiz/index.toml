@@ -811,8 +811,8 @@ hash = "7b3c7609e07faade9f1c2f5bcf9c655215d38c2ae32d68fc2de7b5b1459fda4c"
 metafile = true
 
 [[files]]
-file = "mods/emi-1.1.24+retirement.1+1.21.1+neoforge.jar"
-hash = "be2a0a7d474a69a41ae31f0e8247ff6d929c50ccd47b7acc89e332bf6c9d0f2e"
+file = "mods/emi-1.1.24+retirement.2+1.21.1+neoforge.jar"
+hash = "91a36753943c5f5ef011b469413bec3c2897e5109eb778ba1992fbb40be96992"
 
 [[files]]
 file = "mods/emi-enchanting.pw.toml"
