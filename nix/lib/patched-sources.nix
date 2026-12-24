@@ -16,6 +16,17 @@
   oldVmp = "mods/very-many-players-neoforge.pw.toml";
   newVmp = "mods/vmp-neoforge-mc1.21.1-0.2.0+beta.7-neoforge.retirement.1.jar";
   specs = {
+    vanillabackport = {
+      old = "mods/vanillabackport.pw.toml";
+      new = "mods/VanillaBackport-neoforge-1.21.1-1.2.2+retirement.1.jar";
+      valid = entry:
+        (entry.metafile or false)
+        && entry.destination == "mods/VanillaBackport-neoforge-1.21.1-1.2.2.jar"
+        && entry.side == "both"
+        && !(entry.mod.option.optional or false)
+        && entry.mod.download.hash-format == "sha512"
+        && entry.mod.download.hash == "89b0fbe66fb26cbc74d8ba55d2e6c76ea9652a0812582a955b1f32604a1d033f2be59f06df7cd4232520b8edba6074ac724525136d5ceaa1cfce88a53ab7d9a0";
+    };
     vmp = {
       old = oldVmp;
       new = newVmp;

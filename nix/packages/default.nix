@@ -17,6 +17,8 @@
     candidates = lib.mapAttrs (kind: pin:
       if kind == "vmp"
       then buildPkgs.callPackage ./vmp-ingredients.nix {inherit (pin) sha256;}
+      else if kind == "vanillabackport"
+      then buildPkgs.callPackage ./vanillabackport.nix {inherit (pin) sha256;}
       else
         buildPkgs.callPackage ./patched-mod.nix {
           inherit kind;
@@ -70,6 +72,7 @@
       voxy = fixtureReplacement;
       create = fixtureReplacement;
       vmp = fixtureReplacement;
+      vanillabackport = fixtureReplacement;
     };
     fixtureModpacks = makeModpacks fixtureSources;
     fixtureClientUpdate = pkgs.callPackage ../lib/client-update-source.nix {sources = fixtureSources;};
@@ -105,6 +108,7 @@
         voxy-memory = candidates.voxy;
         create-panel = candidates.create;
         vmp-ingredients = candidates.vmp;
+        vanillabackport = candidates.vanillabackport;
         packwiz-source = asSourcePackage clientUpdateSource;
         packwiz-source-all = asSourcePackage sources.src;
         modpack-client-stock = stock.client;

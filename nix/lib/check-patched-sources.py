@@ -35,6 +35,7 @@ replacements = {
     "mods/voxy-1.1.0+retirement.3+neoforge.jar": "mods/voxy-1.1.0+retirement.4+neoforge.jar",
     "mods/create.pw.toml": "mods/create-1.21.1-6.0.10-retirement-panel.jar",
     "mods/very-many-players-neoforge.pw.toml": "mods/vmp-neoforge-mc1.21.1-0.2.0+beta.7-neoforge.retirement.1.jar",
+    "mods/vanillabackport.pw.toml": "mods/VanillaBackport-neoforge-1.21.1-1.2.2+retirement.1.jar",
 }
 for original, replacement in replacements.items():
     del before[original]
