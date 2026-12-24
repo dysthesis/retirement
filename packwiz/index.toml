@@ -50,7 +50,7 @@ hash = "b9e6f16bde055c9de6ce1a6957e326793a66967c2671ca72d4c87928c5374c64"
 
 [[files]]
 file = "config/modpack_defaults/config/voxy-config.json"
-hash = "0770094370c564fd85a519f56b8aba85e27a18ce53241746742dee9675478ba4"
+hash = "8e2cc9e5e2f9082a3132102917641eaf0c524880343ee4a8ac820bc226ab03bb"
 
 [[files]]
 file = "config/modpack_defaults/config/watut-client.toml"
