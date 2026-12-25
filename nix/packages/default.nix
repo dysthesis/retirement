@@ -19,6 +19,8 @@
       then buildPkgs.callPackage ./vmp-ingredients.nix {inherit (pin) sha256;}
       else if kind == "vanillabackport"
       then buildPkgs.callPackage ./vanillabackport.nix {inherit (pin) sha256;}
+      else if kind == "jei"
+      then buildPkgs.callPackage ./jei.nix {inherit (pin) sha256;}
       else
         buildPkgs.callPackage ./patched-mod.nix {
           inherit kind;
@@ -73,6 +75,7 @@
       create = fixtureReplacement;
       vmp = fixtureReplacement;
       vanillabackport = fixtureReplacement;
+      jei = fixtureReplacement;
     };
     fixtureModpacks = makeModpacks fixtureSources;
     fixtureClientUpdate = pkgs.callPackage ../lib/client-update-source.nix {sources = fixtureSources;};
@@ -109,6 +112,7 @@
         create-panel = candidates.create;
         vmp-ingredients = candidates.vmp;
         vanillabackport = candidates.vanillabackport;
+        jei = candidates.jei;
         packwiz-source = asSourcePackage clientUpdateSource;
         packwiz-source-all = asSourcePackage sources.src;
         modpack-client-stock = stock.client;
