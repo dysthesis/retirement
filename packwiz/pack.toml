@@ -6,13 +6,13 @@ pack-format = "packwiz:1.1.0"
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "12d7b5ab39a81903c24dfda9ce43c7738a4425c7cda6d46a52b5bf6a974bf5bc"
+hash = "07d6cb46c6885dd2a02249c9c5749bddbae7d132b9b8098caacccb997334cdbd"
 
 [versions]
 minecraft = "1.21.1"
 neoforge = "21.1.265"
 
 [options]
-client-only-overrides = ["mods/CrosshairAddons-2.2.2+retirement.1+1.21-1.21.1-neoforge.jar", "mods/WalksyLib-2.0.5+retirement.1+1.21-1.21.1-neoforge.jar", "mods/emi-rechiseled-1.0.0+retirement.3+neoforge.jar", "mods/voxy-1.1.0+retirement.3+neoforge.jar", "mods/ContinuityNeoForge-3.0.11+retirement.2+1.21.1.jar", "config/elytra-trims.json", "config/ferritecore-mixin.toml", "config/modernfix-mixins.properties", "config/xaero/world-map/profiles/default.cfg", "config/quark-common.toml", "config/modpack_defaults/config/voxy-config.json", "config/modpack_defaults/config/entity_model_features.json", "config/modpack_defaults/config/sound_physics_remastered/soundphysics.properties"]
+client-only-overrides = ["mods/CrosshairAddons-2.2.2+retirement.1+1.21-1.21.1-neoforge.jar", "mods/WalksyLib-2.0.5+retirement.1+1.21-1.21.1-neoforge.jar", "mods/emi-rechiseled-1.0.0+retirement.3+neoforge.jar", "mods/voxy-1.1.0+retirement.3+neoforge.jar", "mods/ContinuityNeoForge-3.0.11+retirement.3+1.21.1.jar", "config/elytra-trims.json", "config/ferritecore-mixin.toml", "config/modernfix-mixins.properties", "config/xaero/world-map/profiles/default.cfg", "config/quark-common.toml", "config/modpack_defaults/config/voxy-config.json", "config/modpack_defaults/config/entity_model_features.json", "config/modpack_defaults/config/sound_physics_remastered/soundphysics.properties"]
 datapack-folder = "config/paxi/datapacks"
 server-only-overrides = []

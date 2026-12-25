@@ -1,0 +1,63 @@
+diff --git a/src/main/java/me/pepperbell/continuity/client/ContinuityClient.java b/src/main/java/me/pepperbell/continuity/client/ContinuityClient.java
+index 8d4a111..b785d42 100644
+--- a/src/main/java/me/pepperbell/continuity/client/ContinuityClient.java
++++ b/src/main/java/me/pepperbell/continuity/client/ContinuityClient.java
+@@ -40,6 +40,7 @@ import me.pepperbell.continuity.client.properties.overlay.StandardOverlayCtmProp
+ import me.pepperbell.continuity.client.resource.CustomBlockLayers;
+ import me.pepperbell.continuity.client.resource.ModelReloadHandler;
+ import me.pepperbell.continuity.client.util.RenderUtil;
++import me.pepperbell.continuity.client.util.ScanDataTrimmer;
+ import me.pepperbell.continuity.client.util.biome.BiomeHolderManager;
+ import me.pepperbell.continuity.impl.client.ProcessingDataKeyRegistryImpl;
+ import me.pepperbell.continuity.client.config.ContinuityConfig;
+@@ -74,6 +75,7 @@ public class ContinuityClient {
+ 		//?}
+ 
+ 		modBus.addListener(ContinuityClient::onAddPackFinders);
++		ScanDataTrimmer.init(modBus);
+ 		modContainer.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> new ContinuityConfigScreen(parent));
+ 
+ 		registerLoaders();
+diff --git a/src/main/java/me/pepperbell/continuity/client/util/ScanDataTrimmer.java b/src/main/java/me/pepperbell/continuity/client/util/ScanDataTrimmer.java
+new file mode 100644
+index 0000000..1295a09
+--- /dev/null
++++ b/src/main/java/me/pepperbell/continuity/client/util/ScanDataTrimmer.java
+@@ -0,0 +1,37 @@
++package me.pepperbell.continuity.client.util;
++
++import java.util.Set;
++
++import me.pepperbell.continuity.client.ContinuityClient;
++import net.neoforged.bus.api.IEventBus;
++import net.neoforged.fml.ModList;
++import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
++import net.neoforged.neoforgespi.language.ModFileScanData;
++
++/**
++ * Empties every mod file's scanned class list (name, parent, interfaces per class) once loading completes.
++ *
++ * <p>Nothing in the pack reads ModFileScanData#getClasses after mod construction; annotations are kept for plugin
++ * discovery that runs later. The lists hold ~86k entries, tens of MB on the client heap.
++ */
++public final class ScanDataTrimmer {
++	private ScanDataTrimmer() {
++	}
++
++	public static void init(IEventBus modBus) {
++		// Load complete handlers run in parallel; defer to the main thread after all of them.
++		modBus.addListener(FMLLoadCompleteEvent.class, event -> event.enqueueWork(ScanDataTrimmer::trim));
++	}
++
++	private static void trim() {
++		int files = 0;
++		int classes = 0;
++		for (ModFileScanData scanData : ModList.get().getAllScanData()) {
++			Set<ModFileScanData.ClassData> set = scanData.getClasses();
++			classes += set.size();
++			set.clear();
++			files++;
++		}
++		ContinuityClient.LOGGER.info("Cleared {} scanned class entries from {} mod files", classes, files);
++	}
++}
