@@ -18,6 +18,17 @@
   oldJei = "mods/jei.pw.toml";
   newJei = "mods/jei-1.21.1-neoforge-19.52.0.424+retirement.1.jar";
   specs = {
+    sable = {
+      old = "mods/sable.pw.toml";
+      new = "mods/sable-neoforge-1.21.1-2.0.6+retirement.1.jar";
+      valid = entry:
+        (entry.metafile or false)
+        && entry.destination == "mods/sable-neoforge-1.21.1-2.0.6.jar"
+        && entry.side == "both"
+        && !(entry.mod.option.optional or false)
+        && entry.mod.download.hash-format == "sha512"
+        && entry.mod.download.hash == "76d293ce751a01cb9c095a3659b0a41e03e005480bc9d76dfdc73ec7c2eabf7923740c7b077921d42616673c496cd5143569f2085ddcebe174fd91d81e2a04b8";
+    };
     jei = {
       old = oldJei;
       new = newJei;

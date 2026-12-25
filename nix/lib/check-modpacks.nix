@@ -21,6 +21,9 @@ runCommand "retirement-modpacks-check" {nativeBuildInputs = [python3];} ''
   cp ${../../scripts/repack-jei.py} repack-jei.py
   cp ${../../scripts/test-repack-jei.py} test-repack-jei.py
   python3 -B test-repack-jei.py
+  cp ${../../scripts/repack-sable.py} repack-sable.py
+  cp ${../../scripts/test-repack-sable.py} test-repack-sable.py
+  python3 -B test-repack-sable.py
 
   python3 ${./check-modpacks.py} ${sources.src} ${client} ${server}
   touch "$out"

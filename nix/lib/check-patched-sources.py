@@ -36,6 +36,7 @@ replacements = {
     "mods/create.pw.toml": "mods/create-1.21.1-6.0.10-retirement-panel.jar",
     "mods/very-many-players-neoforge.pw.toml": "mods/vmp-neoforge-mc1.21.1-0.2.0+beta.7-neoforge.retirement.1.jar",
     "mods/vanillabackport.pw.toml": "mods/VanillaBackport-neoforge-1.21.1-1.2.2+retirement.1.jar",
+    "mods/sable.pw.toml": "mods/sable-neoforge-1.21.1-2.0.6+retirement.1.jar",
     "mods/jei.pw.toml": "mods/jei-1.21.1-neoforge-19.52.0.424+retirement.1.jar",
 }
 for original, replacement in replacements.items():
